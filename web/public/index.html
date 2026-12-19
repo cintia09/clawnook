@@ -3,14 +3,36 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f6f8fb" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)" />
   <title>OpenClaw 管理面板</title>
-  <link rel="stylesheet" href="/style.css?v=1.2.09" />
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('nook_hub_theme') || 'system';
+        var mode = (raw === 'light' || raw === 'dark') ? raw : 'system';
+        var dark = mode === 'dark' || (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var resolved = dark ? 'dark' : 'light';
+        var h = document.documentElement;
+        h.classList.remove('dark', 'light');
+        h.classList.add(resolved);
+        h.setAttribute('data-theme', resolved);
+        h.setAttribute('data-theme-mode', mode);
+        h.style.colorScheme = resolved;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/style.css?v=1.3.00" />
   <link rel="stylesheet" href="/vendor/xterm/xterm.css" />
 </head>
 <body>
   <div class="shell">
     <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
+      <div class="sn-claw-hub-row">
+        <a class="sn-claw-hub-pill" href="/" aria-label="返回 Nook Hub">← Nook Hub</a>
+      </div>
       <div class="brand">
         <div class="brand-badge">🐾</div>
         <div style="min-width:0">
@@ -38,6 +60,11 @@
       </nav>
 
       <div class="sidebar-footer">
+        <div class="sn-claw-theme-seg" role="group" aria-label="外观主题">
+          <button type="button" class="sn-claw-theme-opt" data-claw-theme="system" aria-pressed="true">◐ 自动</button>
+          <button type="button" class="sn-claw-theme-opt" data-claw-theme="light" aria-pressed="false">☀ 浅色</button>
+          <button type="button" class="sn-claw-theme-opt" data-claw-theme="dark" aria-pressed="false">☾ 深色</button>
+        </div>
         <div class="dim" id="sidebar-version">面板 v-</div>
         <div class="dim" id="sidebar-oc-version">OpenClaw -</div>
         <div class="dim" id="sidebar-status">Gateway <span class="gw-label offline">OFFLINE</span></div>
@@ -53,6 +80,7 @@
       <div class="user-actions">
         <a class="btn btn-ghost" href="/" id="btn-nook-hub" title="返回 Nook Hub">← Hub</a>
         <a class="btn btn-ghost" href="#" id="btn-gateway-console" rel="noopener">打开 OpenClaw Gateway 控制台</a>
+        <button class="sn-claw-mobile-theme" id="snClawMobileThemeBtn" type="button" aria-label="切换外观主题">◐ 自动</button>
         <button class="btn" id="btn-logout">退出</button>
       </div>
     </header>
@@ -1091,5 +1119,142 @@
   <script src="/vendor/xterm/xterm.js"></script>
   <script src="/vendor/xterm/addon-fit.js"></script>
   <script src="/app.js?v=1.1.318"></script>
+  <script>
+    (function () {
+      const KEY = 'nook_hub_theme';
+      const ORDER = ['system', 'light', 'dark'];
+      const LABELS = { system: '◐ 自动', light: '☀ 浅色', dark: '☾ 深色' };
+      const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      const segBtns = Array.from(document.querySelectorAll('.sn-claw-theme-opt[data-claw-theme]'));
+      const mBtn = document.getElementById('snClawMobileThemeBtn');
+
+      function readMode() {
+        try {
+          const v = localStorage.getItem(KEY);
+          return (v === 'light' || v === 'dark') ? v : 'system';
+        } catch { return 'system'; }
+      }
+      function applyTheme(mode, persist) {
+        const m = (mode === 'light' || mode === 'dark') ? mode : 'system';
+        const dark = m === 'dark' || (m === 'system' && mq && mq.matches);
+        const r = dark ? 'dark' : 'light';
+        const h = document.documentElement;
+        h.classList.remove('dark', 'light');
+        h.classList.add(r);
+        h.setAttribute('data-theme', r);
+        h.setAttribute('data-theme-mode', m);
+        h.style.colorScheme = r;
+        if (persist) {
+          try {
+            if (m === 'system') localStorage.removeItem(KEY);
+            else localStorage.setItem(KEY, m);
+          } catch {}
+        }
+        segBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.clawTheme === m)));
+        if (mBtn) mBtn.textContent = LABELS[m] || LABELS.system;
+      }
+
+      segBtns.forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.clawTheme, true)));
+      if (mBtn) {
+        mBtn.addEventListener('click', () => {
+          const cur = readMode();
+          applyTheme(ORDER[(ORDER.indexOf(cur) + 1) % ORDER.length], true);
+        });
+      }
+      window.addEventListener('storage', e => { if (e.key === KEY) applyTheme(readMode(), false); });
+      if (mq) {
+        const onSys = () => { if (readMode() === 'system') applyTheme('system', false); };
+        if (mq.addEventListener) mq.addEventListener('change', onSys);
+        else if (mq.addListener) mq.addListener(onSys);
+      }
+      applyTheme(readMode(), false);
+
+      // StockNook Mobile Bottom Tab Bar + "更多" Sheet for ClawNook
+      const PRIMARY = [
+        { route: 'dashboard', short: '仪表盘', icon: '◔' },
+        { route: 'openclaw-engine', short: '控制台', icon: '✦' },
+        { route: 'openclaw-ai', short: '模型', icon: '◈' },
+        { route: 'terminal', short: '终端', icon: '⌘' },
+      ];
+      const SECONDARY = [
+        { route: 'messaging', label: '消息平台', icon: '⌁' },
+        { route: 'plugins', label: '插件市场', icon: '◌' },
+        { route: 'browser', label: '远端设备管理', icon: '◎' },
+        { route: 'settings', label: '系统设置', icon: '⛭' },
+        { route: 'logs', label: '日志', icon: '≣' },
+      ];
+
+      const bnav = document.createElement('nav');
+      bnav.id = 'snClawBottomNav';
+      bnav.className = 'sn-claw-bottom-nav';
+      bnav.setAttribute('aria-label', '移动端主导航');
+      const bMap = new Map();
+      PRIMARY.forEach(it => {
+        const a = document.createElement('a');
+        a.href = '#' + it.route;
+        a.className = 'sn-claw-btab';
+        a.innerHTML = `<span class="sn-claw-btab-ico">${it.icon}</span><span>${it.short}</span>`;
+        a.addEventListener('click', () => closeSheet());
+        bnav.appendChild(a);
+        bMap.set(it.route, a);
+      });
+      const moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.className = 'sn-claw-btab';
+      moreBtn.innerHTML = '<span class="sn-claw-btab-ico">•••</span><span>更多</span>';
+      bnav.appendChild(moreBtn);
+      document.body.appendChild(bnav);
+
+      const sheet = document.createElement('div');
+      sheet.className = 'sn-claw-sheet-backdrop';
+      sheet.innerHTML = `
+        <div class="sn-claw-sheet-panel">
+          <div class="sn-claw-sheet-head">
+            <span class="sn-claw-sheet-title">更多功能</span>
+            <button type="button" class="sn-claw-sheet-close" id="snClawSheetClose">关闭</button>
+          </div>
+          <div class="sn-claw-sheet-list" id="snClawSheetList"></div>
+        </div>`;
+      document.body.appendChild(sheet);
+      const sList = sheet.querySelector('#snClawSheetList');
+      const sMap = new Map();
+      SECONDARY.forEach(it => {
+        const a = document.createElement('a');
+        a.href = '#' + it.route;
+        a.className = 'sn-claw-sheet-item';
+        a.innerHTML = `<span style="width:18px;text-align:center;">${it.icon}</span><span>${it.label}</span>`;
+        a.addEventListener('click', () => closeSheet());
+        sList.appendChild(a);
+        sMap.set(it.route, a);
+      });
+      sList.insertAdjacentHTML('beforeend', '<div class="sn-claw-sheet-sep"></div>');
+      const outBtn = document.createElement('button');
+      outBtn.type = 'button';
+      outBtn.className = 'sn-claw-sheet-item';
+      outBtn.innerHTML = '<span style="width:18px;text-align:center;">⎋</span><span>退出登录</span>';
+      outBtn.addEventListener('click', () => { closeSheet(); document.getElementById('btn-logout')?.click(); });
+      sList.appendChild(outBtn);
+
+      let prevOv = '';
+      function openSheet() { prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden'; sheet.classList.add('open'); }
+      function closeSheet() { if (!sheet.classList.contains('open')) return; sheet.classList.remove('open'); document.body.style.overflow = prevOv; }
+      moreBtn.addEventListener('click', () => sheet.classList.contains('open') ? closeSheet() : openSheet());
+      sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+      sheet.querySelector('#snClawSheetClose').addEventListener('click', closeSheet);
+      window.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+      function syncRoute() {
+        const activeLink = document.querySelector('#nav a.active');
+        const route = activeLink ? activeLink.getAttribute('data-route') : (location.hash.replace('#', '') || 'dashboard');
+        bMap.forEach((el, k) => el.classList.toggle('active', k === route));
+        sMap.forEach((el, k) => el.classList.toggle('active', k === route));
+        moreBtn.classList.toggle('active', SECONDARY.some(x => x.route === route));
+      }
+      const navEl = document.getElementById('nav');
+      if (navEl) new MutationObserver(syncRoute).observe(navEl, { attributes: true, subtree: true, attributeFilter: ['class'] });
+      window.addEventListener('hashchange', syncRoute);
+      syncRoute();
+    })();
+  </script>
 </body>
 </html>
