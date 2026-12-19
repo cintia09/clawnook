@@ -164,7 +164,8 @@ async function fetchWithFallback(url, options = {}) {
     curlArgs.push(url);
 
     return new Promise((resolve, reject) => {
-      exec(`curl ${curlArgs.map(a => `'${a}'`).join(' ')}`, { maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+      const { execFile } = require('child_process');
+      execFile('curl', curlArgs, { maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
         if (err) return reject(new Error(`curl fallback failed: ${stderr || err.message}`));
         resolve({
           ok: true,
@@ -2587,7 +2588,7 @@ function extractJsonObject(text) {
 
 function runOpenClawCli(command, timeoutMs = 30000) {
   return new Promise((resolve) => {
-    const escaped = String(command).replace(/'/g, `"'"'`);
+    const escaped = String(command).replace(/'/g, `'\\''`);
     const defaultPath = '/root/.npm-global/bin:/usr/local/bin:/usr/bin:/bin';
     const mergedPath = process.env.PATH ? `${process.env.PATH}:${defaultPath}` : defaultPath;
     exec(`bash --noprofile --norc -lc '${escaped}'`, { timeout: timeoutMs, env: { ...process.env, TERM: 'dumb', PATH: mergedPath } }, (err, stdout, stderr) => {
@@ -4443,8 +4444,25 @@ app.post('/api/update/hotpatch', async (req, res) => {
     if (needCaddyRestart) {
       log('Caddyfile Template updated, regenerating config and restarting Caddy...');
       try {
-        execSync('bash -c "source /usr/local/bin/start-services.sh 2>/dev/null; envsubst < /etc/caddy/Caddyfile.template > /tmp/Caddyfile" 2>/dev/null || true');
-        execSync('pkill -USR1 caddy 2>/dev/null || true');
+        const tplPath = '/etc/caddy/Caddyfile.template';
+        if (fs.existsSync(tplPath)) {
+          const dcfg = readDockerConfig();
+          const rawDomain = String(dcfg?.domain || '').trim();
+          const certMode = String(dcfg?.cert_mode || 'internal').trim().toLowerCase();
+          const isIp = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(rawDomain) || (rawDomain.includes(':') && /^[0-9a-f:]+$/i.test(rawDomain));
+          const useInternal = !rawDomain || isIp || certMode !== 'letsencrypt';
+          const domainHttp = rawDomain || 'localhost';
+          const domainBlock = rawDomain ? (useInternal ? `https://${rawDomain}` : rawDomain) : ':443';
+          const tlsBlock = useInternal ? 'tls internal' : '';
+          const globalOpts = useInternal ? '{\n    local_certs\n}' : '';
+          const rendered = fs.readFileSync(tplPath, 'utf8')
+            .replace(/\$\{GLOBAL_OPTIONS\}/g, globalOpts)
+            .replace(/\$\{DOMAIN_HTTP\}/g, domainHttp)
+            .replace(/\$\{TLS_BLOCK\}/g, tlsBlock)
+            .replace(/\$\{DOMAIN\}/g, domainBlock);
+          fs.writeFileSync('/tmp/Caddyfile', rendered, 'utf8');
+        }
+        execSync('pkill -USR1 caddy 2>/dev/null || true', { timeout: 5000 });
         log('Caddy notified to reload config');
       } catch (e) {
         log(`Caddy reload failed (non-fatal): ${e.message}`);

@@ -11,3 +11,6 @@ test/.tmp/
 test/logs/
 log/
 ws-test*
+._*
+*.bak*
+*.lock

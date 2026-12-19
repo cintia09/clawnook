@@ -35,7 +35,7 @@
   --sidebarW:232px;
   --topbarH:60px;
 
-  --ui:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+  --ui:Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --mono:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
@@ -144,6 +144,7 @@ select.input option{font-weight:400;color:var(--text);padding:4px 8px}
   align-items:center;
   justify-content:center;
   user-select:none;
+  text-decoration:none;
 }
 .btn:hover{filter:brightness(1.06); transform:translateY(-1px)}
 .btn:active{filter:brightness(0.98); transform:translateY(0) scale(0.98)}
@@ -151,13 +152,13 @@ select.input option{font-weight:400;color:var(--text);padding:4px 8px}
 
 .btn-primary{background:var(--accentGrad); color:#111114; border-color:rgba(255,255,255,.35)}
 .btn-ghost{background:transparent; border-color:rgba(148,163,184,.20)}
-.btn-danger{background:linear-gradient(135deg,#666,#4a4a4d); border-color:rgba(255,255,255,.24)}
+.btn-danger{background:linear-gradient(135deg,#ff453a,#d70015); color:#fff; border-color:rgba(255,69,58,.45)}
 .btn-warning{background:linear-gradient(135deg,#b0b0b5,#8e8e93); color:#111114; border-color:rgba(255,255,255,.26)}
 
 /* ============================================================
    App Shell
    ============================================================ */
-.shell{min-height:100vh; display:flex}
+.shell{min-height:100dvh; display:flex}
 
 .sidebar{
   width:var(--sidebarW);
@@ -640,14 +641,23 @@ pre.terminal .term-line{display:inline}
 @media (max-width: 920px){
   :root{--sidebarW: 276px}
   .sidebar{transform:translateX(-100%); transition:transform .18s ease}
-  .sidebar.open{transform:none}
-  .topbar{left:0}
+  .sidebar.open{transform:none; box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}
+  .topbar{left:0; padding:0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); gap:8px}
+  .topbar .left{min-width:0; flex:1}
+  #page-title{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px}
+  .user-actions{flex-shrink:0; gap:6px}
+  .user-actions .btn{padding:6px 10px; font-size:12px; white-space:nowrap; min-height:36px}
+  #btn-gateway-console{max-width:128px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .content{margin-left:0}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .grid > *{grid-column:1 / -1 !important; min-width:0}
 }
 
 @media (max-width: 520px){
   .card{padding:14px}
-  .terminal{height:460px}
+  .terminal{height:calc(100dvh - 230px); min-height:300px}
+  input, select, textarea, .input, select.input, textarea.input{font-size:16px !important}
+  #btn-gateway-console{display:none}
 }
 
 details summary::-webkit-details-marker{display:none}

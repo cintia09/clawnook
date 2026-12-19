@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>OpenClaw 管理面板</title>
   <link rel="stylesheet" href="/style.css?v=1.2.09" />
   <link rel="stylesheet" href="/vendor/xterm/xterm.css" />
@@ -29,7 +29,7 @@
         <a href="#messaging" data-route="messaging"><span class="ico">⌁</span><span>消息平台</span></a>
         <a href="#plugins" data-route="plugins"><span class="ico">◌</span><span>插件市场</span></a>
         <!-- <a href="#app-center" data-route="app-center" class="zh-only"><span class="ico">⊞</span><span>应用中心</span></a> -->
-        <a href="#browser" data-route="browser"><span class="ico">�</span><span>远端设备管理</span></a>
+        <a href="#browser" data-route="browser"><span class="ico">◎</span><span>远端设备管理</span></a>
 
         <div class="nav-group-label">运维与系统</div>
         <a href="#terminal" data-route="terminal"><span class="ico">⌘</span><span>终端</span></a>
@@ -51,6 +51,7 @@
         <h1 id="page-title">仪表盘</h1>
       </div>
       <div class="user-actions">
+        <a class="btn btn-ghost" href="/" id="btn-nook-hub" title="返回 Nook Hub">← Hub</a>
         <a class="btn btn-ghost" href="#" id="btn-gateway-console" rel="noopener">打开 OpenClaw Gateway 控制台</a>
         <button class="btn" id="btn-logout">退出</button>
       </div>
